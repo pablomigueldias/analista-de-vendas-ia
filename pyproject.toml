@@ -6,6 +6,8 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "duckdb>=2.0.1",
+    "plotly>=7.3.0",
+    "streamlit>=1.69.0",
 ]
 [tool.taskipy.tasks]
 dados = { cmd = "python scripts/baixar_dados.py", help = "Baixa os dados da Olist" }
@@ -17,6 +19,7 @@ formatar = { cmd = "ruff format .", help = "Arruma o visual do código" }
 testar = { cmd = "pytest", help = "Roda os testes" }
 instalar = { cmd = "uv sync", help = "Instala as bibliotecas do projeto" }
 requirements = { cmd = "uv export --no-dev --no-hashes --quiet -o requirements.txt", help = "Gera o requirements.txt" }
+painel = { cmd = "streamlit run app.py", help = "Abre o painel no navegador" }
 
 
 [dependency-groups]

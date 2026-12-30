@@ -1,0 +1,11 @@
+[theme]
+base = "light"
+primaryColor = "#0d9488"
+font = "'Work Sans':https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&display=swap"
+baseRadius = "12px"
+metricValueFontSize = "1.75rem"
+
+[theme.sidebar]
+backgroundColor = "#1e293b"
+textColor = "#f1f5f9"
+secondaryBackgroundColor = "#334155"

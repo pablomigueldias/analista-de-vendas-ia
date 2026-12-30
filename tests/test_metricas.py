@@ -1,7 +1,7 @@
 import duckdb
 import pytest
 
-from analista.metricas import ranking, receita_por_mes, resumo
+from analista.metricas import opcoes, ranking, receita_por_mes, resumo
 
 
 @pytest.fixture
@@ -82,3 +82,8 @@ def test_ranking_respeita_limite_e_filtro(banco_com_vendas):
 def test_ranking_recusa_coluna_desconhecida(banco_com_vendas):
     with pytest.raises(ValueError):
         ranking(banco_com_vendas, por="cidade")
+
+
+def test_opcoes_sem_repetir_e_em_ordem(banco_com_vendas):
+    assert opcoes(banco_com_vendas, "estado") == ["RJ", "SP"]
+    assert opcoes(banco_com_vendas, "categoria") == ["beleza", "moveis"]

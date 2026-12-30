@@ -11,6 +11,7 @@ FILTROS = """
     AND ($estado IS NULL OR estado = $estado)
 """
 
+
 SEM_FILTRO = {"inicio": None, "fim": None, "categoria": None, "estado": None}
 
 
@@ -20,6 +21,15 @@ def conectar():
 
 def consultar(banco, sql, filtros):
     return banco.execute(sql, SEM_FILTRO | filtros).fetchall()
+
+
+def opcoes(banco, coluna):
+    if coluna not in ("categoria", "estado"):
+        raise ValueError(f"A coluna '{coluna}' não existe. Use categoria ou estado.")
+    linhas = banco.execute(
+        f"SELECT DISTINCT {coluna} FROM vendas ORDER BY 1"
+    ).fetchall()
+    return [valor for (valor,) in linhas]
 
 
 def resumo(banco, **filtros):
