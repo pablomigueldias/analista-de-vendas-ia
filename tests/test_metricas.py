@@ -3,6 +3,8 @@ from datetime import date
 import pytest
 
 from analista.metricas import (
+    comparar_periodos,
+    entregas,
     opcoes,
     periodo_anterior,
     ranking,
@@ -90,3 +92,33 @@ def test_ranking_recusa_coluna_desconhecida(banco_com_vendas):
 def test_opcoes_sem_repetir_e_em_ordem(banco_com_vendas):
     assert opcoes(banco_com_vendas, "estado") == ["RJ", "SP"]
     assert opcoes(banco_com_vendas, "categoria") == ["beleza", "moveis"]
+
+
+def test_compara_dois_periodos(banco_com_vendas):
+    marco = (date(2018, 3, 1), date(2018, 3, 31))
+    abril = (date(2018, 4, 1), date(2018, 4, 30))
+    assert comparar_periodos(banco_com_vendas, *abril, *marco)["receita"] == {
+        "anterior": 450,
+        "atual": 700,
+        "diferenca": 250,
+        "variacao_percentual": 55.6,
+    }
+
+
+def test_comparar_com_periodo_vazio_nao_inventa_porcentagem(banco_com_vendas):
+    fevereiro = (date(2018, 2, 1), date(2018, 2, 28))
+    marco = (date(2018, 3, 1), date(2018, 3, 31))
+    receita = comparar_periodos(banco_com_vendas, *marco, *fevereiro)["receita"]
+    assert receita["anterior"] == 0
+    assert receita["variacao_percentual"] is None
+
+
+def test_entregas_conta_cada_pedido_uma_vez(banco_com_vendas):
+    assert entregas(banco_com_vendas) == {
+        "pedidos_entregues": 2,
+        "pedidos_atrasados": 1,
+        "percentual_atrasado": 50,
+        "nota_media_no_prazo": 5,
+        "nota_media_com_atraso": 2,
+    }
+    assert entregas(banco_com_vendas, estado="SP")["pedidos_atrasados"] == 0

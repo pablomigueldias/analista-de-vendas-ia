@@ -12,6 +12,9 @@ def banco():
             mes TEXT AS (strftime(data_compra, '%Y-%m'))
         )
     """)
+    conexao.execute(
+        "CREATE TABLE entregas (pedido_id TEXT, atrasado BOOLEAN, nota DOUBLE)"
+    )
     return conexao
 
 
@@ -24,4 +27,5 @@ def banco_com_vendas(banco):
             ('B', 'ana', '2018-03-31 23:30:00', 'moveis', 'SP', 300),
             ('C', 'bia', '2018-04-01 00:00:00', 'moveis', 'RJ', 700)
     """)
+    banco.execute("INSERT INTO entregas VALUES ('A', false, 5), ('C', true, 2)")
     return banco

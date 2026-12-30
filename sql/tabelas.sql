@@ -21,3 +21,15 @@ JOIN pedidos AS p ON p.order_id = i.order_id
 JOIN clientes AS c ON c.customer_id = p.customer_id
 LEFT JOIN produtos AS pr ON pr.product_id = i.product_id
 WHERE p.order_status NOT IN ('canceled', 'unavailable');
+
+-- Uma linha por pedido entregue. Chegar no próprio dia prometido não é atraso.
+-- Alguns pedidos têm mais de uma avaliação, por isso a média.
+CREATE OR REPLACE VIEW entregas AS
+SELECT
+    p.order_id AS pedido_id,
+    p.order_delivered_customer_date::DATE > p.order_estimated_delivery_date::DATE AS atrasado,
+    avg(a.review_score) AS nota
+FROM pedidos AS p
+LEFT JOIN avaliacoes AS a ON a.order_id = p.order_id
+WHERE p.order_status = 'delivered' AND p.order_delivered_customer_date IS NOT NULL
+GROUP BY ALL;

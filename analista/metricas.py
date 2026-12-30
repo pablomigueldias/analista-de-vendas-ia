@@ -89,6 +89,45 @@ def variacao(atual, anterior):
     return (atual - anterior) / anterior if anterior else None
 
 
+def comparar_periodos(banco, inicio, fim, inicio_anterior, fim_anterior, **filtros):
+    atual = resumo(banco, inicio=inicio, fim=fim, **filtros)
+    anterior = resumo(banco, inicio=inicio_anterior, fim=fim_anterior, **filtros)
+    comparacao = {}
+    for campo in atual:
+        antes, agora = anterior[campo] or 0, atual[campo] or 0
+        mudou = variacao(agora, antes)
+        comparacao[campo] = {
+            "anterior": antes,
+            "atual": agora,
+            "diferenca": round(agora - antes, 2),
+            "variacao_percentual": None if mudou is None else round(mudou * 100, 1),
+        }
+    return comparacao
+
+
+def entregas(banco, **filtros):
+    sql = f"""
+        SELECT
+            count(*),
+            count(*) FILTER (atrasado),
+            round(100 * avg(atrasado::INT), 1),
+            round(avg(nota) FILTER (NOT atrasado), 2),
+            round(avg(nota) FILTER (atrasado), 2)
+        FROM entregas
+        WHERE pedido_id IN (SELECT pedido_id FROM vendas WHERE {FILTROS})
+    """
+    entregues, atrasados, percentual, no_prazo, com_atraso = consultar(
+        banco, sql, filtros
+    )[0]
+    return {
+        "pedidos_entregues": entregues,
+        "pedidos_atrasados": atrasados,
+        "percentual_atrasado": percentual,
+        "nota_media_no_prazo": no_prazo,
+        "nota_media_com_atraso": com_atraso,
+    }
+
+
 def ranking(banco, por="categoria", limite=5, **filtros):
     if por not in ("categoria", "estado"):
         raise ValueError(f"Ranking por '{por}' não existe. Use categoria ou estado.")
