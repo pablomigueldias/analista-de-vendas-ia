@@ -1,6 +1,5 @@
 from datetime import date
 
-import duckdb
 import pytest
 
 from analista.metricas import (
@@ -11,31 +10,6 @@ from analista.metricas import (
     resumo_por_mes,
     variacao,
 )
-
-
-@pytest.fixture
-def banco():
-    conexao = duckdb.connect()
-    conexao.execute("""
-        CREATE TABLE vendas (
-            pedido_id TEXT, cliente_id TEXT, data_compra TIMESTAMP,
-            categoria TEXT, estado TEXT, preco DOUBLE,
-            mes TEXT AS (strftime(data_compra, '%Y-%m'))
-        )
-    """)
-    return conexao
-
-
-@pytest.fixture
-def banco_com_vendas(banco):
-    banco.execute("""
-        INSERT INTO vendas VALUES
-            ('A', 'ana', '2018-03-01 00:00:00', 'moveis', 'SP', 50),
-            ('A', 'ana', '2018-03-01 00:00:00', 'beleza', 'SP', 100),
-            ('B', 'ana', '2018-03-31 23:30:00', 'moveis', 'SP', 300),
-            ('C', 'bia', '2018-04-01 00:00:00', 'moveis', 'RJ', 700)
-    """)
-    return banco
 
 
 def test_pedido_com_varios_itens_conta_uma_vez(banco_com_vendas):
