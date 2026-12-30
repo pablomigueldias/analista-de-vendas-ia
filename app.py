@@ -3,7 +3,14 @@ from datetime import date
 import plotly.express as px
 import streamlit as st
 
-from analista.metricas import conectar, opcoes, receita_por_mes, resumo
+from analista.metricas import (
+    conectar,
+    opcoes,
+    periodo_anterior,
+    resumo,
+    resumo_por_mes,
+    variacao,
+)
 
 INICIO = date(2017, 1, 1)
 FIM = date(2018, 8, 31)
@@ -25,6 +32,18 @@ def dinheiro(valor):
     if valor >= 10_000:
         return f"R$ {numero(valor / 1_000, 1)} mil"
     return f"R$ {numero(valor, 2)}"
+
+
+def mostrar_card(coluna, titulo, campo, formatar):
+    mudou = variacao(numeros[campo], antes[campo]) if antes else None
+    coluna.metric(
+        titulo,
+        formatar(numeros[campo]),
+        delta=None if mudou is None else f"{numero(mudou * 100, 1)}%",
+        chart_data=[mes[campo] for mes in meses] if len(meses) > 1 else None,
+        chart_type="area",
+        border=True,
+    )
 
 
 def nome_bonito(categoria):
@@ -69,15 +88,26 @@ if numeros["pedidos"] == 0:
     )
     st.stop()
 
+meses = resumo_por_mes(banco, **filtros)
+antes_inicio, antes_fim = periodo_anterior(inicio, fim)
+antes = None
+if antes_inicio >= INICIO:
+    antes = resumo(banco, **filtros | {"inicio": antes_inicio, "fim": antes_fim})
+
 cards = st.columns(4)
-cards[0].metric("Receita", dinheiro(numeros["receita"]), border=True)
-cards[1].metric("Pedidos", numero(numeros["pedidos"]), border=True)
-cards[2].metric("Ticket médio", dinheiro(numeros["ticket_medio"]), border=True)
-cards[3].metric("Clientes", numero(numeros["clientes"]), border=True)
+mostrar_card(cards[0], "Receita", "receita", dinheiro)
+mostrar_card(cards[1], "Pedidos", "pedidos", numero)
+mostrar_card(cards[2], "Ticket médio", "ticket_medio", dinheiro)
+mostrar_card(cards[3], "Clientes", "clientes", numero)
+
+if antes:
+    st.caption(f"Comparado com {antes_inicio:%d/%m/%Y} a {antes_fim:%d/%m/%Y}")
+else:
+    st.caption("Escolha um período menor para comparar com o anterior.")
 
 st.subheader(":material/trending_up: Receita por mês")
 grafico = px.area(
-    receita_por_mes(banco, **filtros),
+    meses,
     x="mes",
     y="receita",
     markers=True,

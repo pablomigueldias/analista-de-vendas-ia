@@ -1,7 +1,16 @@
+from datetime import date
+
 import duckdb
 import pytest
 
-from analista.metricas import opcoes, ranking, receita_por_mes, resumo
+from analista.metricas import (
+    opcoes,
+    periodo_anterior,
+    ranking,
+    resumo,
+    resumo_por_mes,
+    variacao,
+)
 
 
 @pytest.fixture
@@ -60,11 +69,31 @@ def test_sem_vendas_devolve_zero(banco):
     }
 
 
-def test_receita_por_mes_em_ordem(banco_com_vendas):
-    assert receita_por_mes(banco_com_vendas) == [
-        {"mes": "2018-03", "receita": 450},
-        {"mes": "2018-04", "receita": 700},
-    ]
+def test_resumo_por_mes_em_ordem(banco_com_vendas):
+    marco, abril = resumo_por_mes(banco_com_vendas)
+    assert marco == {
+        "mes": "2018-03",
+        "receita": 450,
+        "pedidos": 2,
+        "clientes": 1,
+        "ticket_medio": 225,
+    }
+    assert abril["mes"] == "2018-04"
+
+
+def test_periodo_anterior_tem_o_mesmo_tamanho_e_nao_se_sobrepoe():
+    assert periodo_anterior(date(2018, 3, 1), date(2018, 3, 31)) == (
+        date(2018, 1, 29),
+        date(2018, 2, 28),
+    )
+    um_dia = date(2018, 3, 1)
+    assert periodo_anterior(um_dia, um_dia) == (date(2018, 2, 28), date(2018, 2, 28))
+
+
+def test_variacao():
+    assert variacao(150, 100) == 0.5
+    assert variacao(50, 100) == -0.5
+    assert variacao(100, 0) is None
 
 
 def test_ranking_do_maior_para_o_menor(banco_com_vendas):

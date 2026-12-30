@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 
 import duckdb
@@ -50,18 +51,38 @@ def resumo(banco, **filtros):
     }
 
 
-def receita_por_mes(banco, **filtros):
+def resumo_por_mes(banco, **filtros):
     sql = f"""
-        SELECT mes, round(sum(preco), 2)
+        SELECT
+            mes,
+            round(sum(preco), 2),
+            count(DISTINCT pedido_id),
+            count(DISTINCT cliente_id),
+            round(sum(preco) / count(DISTINCT pedido_id), 2)
         FROM vendas
         WHERE {FILTROS}
         GROUP BY mes
         ORDER BY mes
     """
     return [
-        {"mes": mes, "receita": receita}
-        for mes, receita in consultar(banco, sql, filtros)
+        {
+            "mes": mes,
+            "receita": receita,
+            "pedidos": pedidos,
+            "clientes": clientes,
+            "ticket_medio": ticket,
+        }
+        for mes, receita, pedidos, clientes, ticket in consultar(banco, sql, filtros)
     ]
+
+
+def periodo_anterior(inicio, fim):
+    dias = (fim - inicio).days + 1
+    return inicio - timedelta(days=dias), inicio - timedelta(days=1)
+
+
+def variacao(atual, anterior):
+    return (atual - anterior) / anterior if anterior else None
 
 
 def ranking(banco, por="categoria", limite=5, **filtros):
@@ -84,8 +105,8 @@ def ranking(banco, por="categoria", limite=5, **filtros):
 if __name__ == "__main__":
     banco = conectar()
     print(resumo(banco))
-    print("\nReceita por mês:")
-    for linha in receita_por_mes(banco):
+    print("\nResumo por mês:")
+    for linha in resumo_por_mes(banco):
         print(linha)
     print("\nCategorias que mais vendem:")
     for linha in ranking(banco):
