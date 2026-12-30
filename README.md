@@ -1,4 +1,4 @@
-# 📊 Analista de vendas com IA
+#  Analista de vendas com IA
 
 **Pergunte sobre as vendas em português e receba números que vieram do banco de dados, não da imaginação da IA.**
 
