@@ -1,9 +1,13 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import duckdb
 
 BANCO = Path("data/olist.duckdb")
+
+# Fora deste período a base está incompleta.
+INICIO = date(2017, 1, 1)
+FIM = date(2018, 8, 31)
 
 FILTROS = """
     ($inicio IS NULL OR data_compra >= $inicio::DATE)

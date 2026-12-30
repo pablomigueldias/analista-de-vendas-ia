@@ -1,9 +1,9 @@
-from datetime import date
-
 import plotly.express as px
 import streamlit as st
 
 from analista.metricas import (
+    FIM,
+    INICIO,
     conectar,
     opcoes,
     periodo_anterior,
@@ -13,8 +13,6 @@ from analista.metricas import (
     variacao,
 )
 
-INICIO = date(2017, 1, 1)
-FIM = date(2018, 8, 31)
 VERDE = "#0d9488"
 
 
