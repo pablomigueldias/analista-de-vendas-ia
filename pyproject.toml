@@ -4,4 +4,20 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "duckdb>=2.0.1",
+]
+[tool.taskipy.tasks]
+dados = { cmd = "python scripts/baixar_dados.py", help = "Baixa os dados da Olist" }
+tabelas = { cmd = "duckdb data/olist.duckdb < sql/tabelas.sql", help = "Cria as tabelas no banco" }
+ver_tabelas = { cmd = "duckdb data/olist.duckdb -c 'SHOW TABLES'", help = "Lista as tabelas criadas" }
+banco = { cmd = "duckdb data/olist.duckdb -ui", help = "Abre a interface em http://localhost:4213" }
+revisar = { cmd = "ruff check .", help = "Procura erros no código" }
+formatar = { cmd = "ruff format .", help = "Arruma o visual do código" }
+
+[dependency-groups]
+dev = [
+    "duckdb-cli>=2.0.1",
+    "ruff>=0.17.8",
+    "taskipy>=1.14.1",
+]
