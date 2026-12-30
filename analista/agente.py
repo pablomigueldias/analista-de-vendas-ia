@@ -5,6 +5,7 @@ import sys
 from dotenv import load_dotenv
 from openai import APIError, AuthenticationError, OpenAI
 
+from analista.conferencia import numeros_sem_fonte, pedir_correcao
 from analista.ferramentas import descrever, executar
 from analista.metricas import conectar
 
@@ -23,6 +24,11 @@ MODELOS = [
 ]
 
 MAXIMO_DE_VOLTAS = 5
+TROCAS_LEMBRADAS = 5
+RESPOSTA_BARRADA = (
+    "Não consegui confirmar nos dados todos os números desta resposta, então não vou "
+    "mostrá-la. Tente perguntar de outro jeito."
+)
 
 INSTRUCOES = """
 Você é um analista de vendas. Responda em português do Brasil, em poucas frases.
@@ -69,21 +75,37 @@ def chamar_modelo(cliente, mensagens, ferramentas):
     raise SemResposta(f"Nenhum modelo gratuito respondeu agora. Último erro: {erro}")
 
 
-def perguntar(cliente, banco, pergunta):
+def perguntar(cliente, banco, pergunta, conversa=()):
     ferramentas = descrever(banco)
-    mensagens = [
-        {"role": "system", "content": INSTRUCOES},
-        {"role": "user", "content": pergunta},
-    ]
+    lembradas = conversa[-TROCAS_LEMBRADAS:]
+    mensagens = [{"role": "system", "content": INSTRUCOES}]
+    for troca in lembradas:
+        mensagens.append({"role": "user", "content": troca["pergunta"]})
+        mensagens.append({"role": "assistant", "content": troca["texto"]})
+    mensagens.append({"role": "user", "content": pergunta})
+    consultas_antigas = [c for troca in lembradas for c in troca["consultas"]]
     consultas = []
+    corrigiu = False
     for _ in range(MAXIMO_DE_VOLTAS):
         resposta = chamar_modelo(cliente, mensagens, ferramentas)
         mensagem = resposta.choices[0].message
+        if not mensagem.tool_calls and not mensagem.content:
+            continue
         if not mensagem.tool_calls:
+            texto = mensagem.content
+            suspeitos = numeros_sem_fonte(
+                texto, consultas_antigas + consultas, pergunta
+            )
+            if suspeitos and not corrigiu:
+                corrigiu = True
+                mensagens.append({"role": "assistant", "content": texto})
+                mensagens.append({"role": "user", "content": pedir_correcao(suspeitos)})
+                continue
             return {
-                "texto": mensagem.content or "",
+                "texto": RESPOSTA_BARRADA if suspeitos else texto,
                 "modelo": resposta.model,
                 "consultas": consultas,
+                "barrados": suspeitos,
             }
         mensagens.append(mensagem.model_dump(exclude_none=True))
         for pedido in mensagem.tool_calls:

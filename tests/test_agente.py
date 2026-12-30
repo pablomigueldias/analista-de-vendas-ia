@@ -5,7 +5,13 @@ import pytest
 from openai import APIError
 from openai.types.chat import ChatCompletionMessage
 
-from analista.agente import MAXIMO_DE_VOLTAS, MODELOS, SemResposta, perguntar
+from analista.agente import (
+    MAXIMO_DE_VOLTAS,
+    MODELOS,
+    RESPOSTA_BARRADA,
+    SemResposta,
+    perguntar,
+)
 
 
 def cliente_que_responde(*resultados):
@@ -66,3 +72,35 @@ def test_para_quando_o_modelo_nao_conclui(banco_com_vendas):
     pedidos = [resposta(ferramenta="resumo")] * MAXIMO_DE_VOLTAS
     with pytest.raises(SemResposta):
         perguntar(cliente_que_responde(*pedidos), banco_com_vendas, "olá")
+
+
+def test_pede_correcao_quando_o_numero_e_inventado(banco_com_vendas):
+    cliente = cliente_que_responde(
+        resposta("Foram R$ 999,00."),
+        resposta(ferramenta="resumo"),
+        resposta("Foram R$ 1.150,00."),
+    )
+    final = perguntar(cliente, banco_com_vendas, "Quanto vendeu?")
+    assert final["texto"] == "Foram R$ 1.150,00."
+    assert final["barrados"] == []
+
+
+def test_barra_quando_insiste_no_numero_inventado(banco_com_vendas):
+    cliente = cliente_que_responde(*[resposta("Foram R$ 999,00.")] * 2)
+    final = perguntar(cliente, banco_com_vendas, "Quanto vendeu?")
+    assert final["texto"] == RESPOSTA_BARRADA
+    assert final["barrados"] == ["R$ 999,00"]
+
+
+def test_lembra_da_conversa_e_dos_numeros_ja_consultados(banco_com_vendas):
+    consulta = {
+        "ferramenta": "resumo",
+        "argumentos": "{}",
+        "resultado": {"receita": 700},
+    }
+    antes = {"pergunta": "E o RJ?", "texto": "R$ 700,00.", "consultas": [consulta]}
+    cliente = cliente_que_responde(resposta("Como eu disse, R$ 700,00."))
+    final = perguntar(cliente, banco_com_vendas, "Repete?", [antes])
+    assert final["barrados"] == []
+    mensagens = cliente.chat.completions.create.call_args.kwargs["messages"]
+    assert [m["content"] for m in mensagens[1:]] == ["E o RJ?", "R$ 700,00.", "Repete?"]
