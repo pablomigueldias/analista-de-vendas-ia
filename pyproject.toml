@@ -6,7 +6,9 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "duckdb>=2.0.1",
+    "openai>=3.77.0",
     "plotly>=7.3.0",
+    "python-dotenv>=1.2.5",
     "streamlit>=1.69.0",
 ]
 [tool.taskipy.tasks]
