@@ -7,7 +7,9 @@ from analista.metricas import resumo
 @pytest.fixture
 def banco():
     conexao = duckdb.connect()
-    conexao.execute("CREATE TABLE vendas (pedido_id TEXT, cliente_id TEXT, preco DOUBLE)")
+    conexao.execute(
+        "CREATE TABLE vendas (pedido_id TEXT, cliente_id TEXT, preco DOUBLE)"
+    )
     return conexao
 
 
@@ -28,4 +30,9 @@ def test_pedido_com_varios_itens_conta_uma_vez(banco):
 
 
 def test_sem_vendas_devolve_zero(banco):
-    assert resumo(banco) == {"receita": 0, "pedidos": 0, "clientes": 0, "ticket_medio": 0}
+    assert resumo(banco) == {
+        "receita": 0,
+        "pedidos": 0,
+        "clientes": 0,
+        "ticket_medio": 0,
+    }

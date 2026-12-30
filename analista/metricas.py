@@ -2,10 +2,12 @@ from pathlib import Path
 
 import duckdb
 
-BANCO = Path('data/olist.duckdb')
+BANCO = Path("data/olist.duckdb")
+
 
 def conectar():
     return duckdb.connect(BANCO, read_only=True)
+
 
 def resumo(banco):
     receita, pedidos, clientes = banco.execute("""
