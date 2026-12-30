@@ -1,9 +1,30 @@
 import json
 from datetime import date
 
-from analista.metricas import FIM, INICIO, opcoes, ranking, resumo, resumo_por_mes
+from analista.metricas import (
+    FIM,
+    INICIO,
+    comparar_periodos,
+    entregas,
+    opcoes,
+    periodo_anterior,
+    ranking,
+    resumo,
+    resumo_por_mes,
+)
 
-FUNCOES = {"resumo": resumo, "resumo_por_mes": resumo_por_mes, "ranking": ranking}
+FUNCOES = {
+    "resumo": resumo,
+    "resumo_por_mes": resumo_por_mes,
+    "ranking": ranking,
+    "comparar_periodos": comparar_periodos,
+    "entregas": entregas,
+}
+FILTROS_ACEITOS = {"inicio", "fim", "categoria", "estado"}
+SO_DE = {
+    "ranking": {"por", "limite"},
+    "comparar_periodos": {"inicio_anterior", "fim_anterior"},
+}
 
 
 def descrever(banco):
@@ -33,6 +54,24 @@ def descrever(banco):
             "ranking",
             "Categorias ou estados com maior receita, do maior para o menor.",
             so_do_ranking | filtros,
+        ),
+        descricao(
+            "comparar_periodos",
+            "Quanto receita, pedidos, clientes e ticket mudaram entre dois períodos, em "
+            "reais e em %. Use para crescimento ou queda. Compare períodos do mesmo "
+            "tamanho: 2018 só tem dados até agosto, então compare com janeiro a agosto "
+            "de 2017. Sem o período anterior, usa o que vem logo antes.",
+            filtros
+            | {
+                "inicio_anterior": filtros["inicio"],
+                "fim_anterior": filtros["fim"],
+            },
+        ),
+        descricao(
+            "entregas",
+            "Pedidos entregues, quantos atrasaram e a nota média dos clientes (1 a 5) "
+            "no prazo e com atraso. O período é o da compra.",
+            filtros,
         ),
     ]
 
@@ -66,16 +105,20 @@ def validar(banco, nome, argumentos):
         raise TypeError("Os argumentos precisam ser um objeto JSON.")
     argumentos = {k: v for k, v in argumentos.items() if v not in (None, "")}
 
-    aceitos = {"inicio", "fim", "categoria", "estado"}
-    if nome == "ranking":
-        aceitos |= {"por", "limite"}
-    if sobra := set(argumentos) - aceitos:
+    if sobra := set(argumentos) - FILTROS_ACEITOS - SO_DE.get(nome, set()):
         raise ValueError(f"Parâmetros desconhecidos: {', '.join(sorted(sobra))}.")
 
-    inicio = date.fromisoformat(str(argumentos.get("inicio", INICIO)))
-    fim = date.fromisoformat(str(argumentos.get("fim", FIM)))
-    if not INICIO <= inicio <= fim <= FIM:
-        raise ValueError(f"O período precisa estar entre {INICIO} e {FIM}.")
+    inicio, fim = validar_periodo(
+        argumentos.get("inicio", INICIO), argumentos.get("fim", FIM)
+    )
+    argumentos |= {"inicio": inicio, "fim": fim}
+    if nome == "comparar_periodos":
+        antes_inicio, antes_fim = periodo_anterior(inicio, fim)
+        antes_inicio, antes_fim = validar_periodo(
+            argumentos.get("inicio_anterior", antes_inicio),
+            argumentos.get("fim_anterior", antes_fim),
+        )
+        argumentos |= {"inicio_anterior": antes_inicio, "fim_anterior": antes_fim}
 
     for coluna in ("categoria", "estado"):
         valor = argumentos.get(coluna)
@@ -84,4 +127,11 @@ def validar(banco, nome, argumentos):
 
     if "limite" in argumentos:
         argumentos["limite"] = max(1, min(27, int(argumentos["limite"])))
-    return argumentos | {"inicio": inicio, "fim": fim}
+    return argumentos
+
+
+def validar_periodo(inicio, fim):
+    inicio, fim = date.fromisoformat(str(inicio)), date.fromisoformat(str(fim))
+    if not INICIO <= inicio <= fim <= FIM:
+        raise ValueError(f"O período precisa estar entre {INICIO} e {FIM}.")
+    return inicio, fim

@@ -70,3 +70,8 @@ def test_sem_consulta_nenhum_valor_e_aceito():
 def test_pode_repetir_o_ano_da_pergunta_mas_nao_um_valor():
     assert numeros_sem_fonte("Não há dados de 2019.", [], "E em 2019?") == []
     assert numeros_sem_fonte("Sim, R$ 5000.", [], "Foi R$ 5000?") == ["R$ 5000"]
+
+
+def test_queda_escrita_sem_o_sinal_de_menos():
+    consulta = [{"resultado": {"variacao_percentual": -12.3}}]
+    assert numeros_sem_fonte("Caiu 12,3%.", consulta) == []

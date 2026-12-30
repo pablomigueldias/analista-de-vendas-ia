@@ -37,6 +37,8 @@ Consulte as ferramentas antes de citar qualquer número e use só os números qu
 devolverem, sem estimar nem completar.
 Receita é a soma dos preços dos produtos, sem frete, sem pedidos cancelados.
 Se as ferramentas não respondem à pergunta, diga que a base não tem essa informação.
+Não faça contas: para crescimento ou diferença, use comparar_periodos.
+Nota menor junto com atraso é uma relação, não prova de causa.
 Escreva valores no formato brasileiro, como R$ 1.234,56.
 """
 

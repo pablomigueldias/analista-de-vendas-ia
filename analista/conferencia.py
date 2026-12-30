@@ -47,7 +47,8 @@ def valores_das_consultas(consultas):
             for valor in item:
                 yield from percorrer(valor)
         elif isinstance(item, int | float):
-            yield float(item)
+            # O texto diz "caiu 12%", sem o sinal de menos.
+            yield abs(float(item))
 
     return [valor for c in consultas for valor in percorrer(c["resultado"])]
 
