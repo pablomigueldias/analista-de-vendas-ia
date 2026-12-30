@@ -21,6 +21,7 @@ formatar = { cmd = "ruff format .", help = "Arruma o visual do código" }
 testar = { cmd = "pytest", help = "Roda os testes" }
 instalar = { cmd = "uv sync", help = "Instala as bibliotecas do projeto" }
 requirements = { cmd = "uv export --no-dev --no-hashes --quiet -o requirements.txt", help = "Gera o requirements.txt" }
+gabarito = { cmd = "python -m avaliacao.gabarito", help = "Mostra as respostas certas da avaliação" }
 painel = { cmd = "streamlit run app.py", help = "Abre o painel no navegador" }
 
 
