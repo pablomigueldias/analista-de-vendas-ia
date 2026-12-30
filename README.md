@@ -2,6 +2,7 @@
 
 **Pergunte sobre as vendas em português e receba números que vieram do banco de dados, não da imaginação da IA.**
 
+[![Testes](https://github.com/pablomigueldias/analista-de-vendas-ia/actions/workflows/testes.yml/badge.svg)](https://github.com/pablomigueldias/analista-de-vendas-ia/actions/workflows/testes.yml)
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/DuckDB-SQL-FFF000?logo=duckdb&logoColor=black)
 ![Streamlit](https://img.shields.io/badge/Streamlit-painel-FF4B4B?logo=streamlit&logoColor=white)
@@ -125,7 +126,6 @@ tests/        testes automáticos
 
 - [ ] Completar a avaliação da versão 1
 - [ ] Criar as ferramentas que faltam e comparar com a versão 2
-- [ ] Rodar os testes no GitHub a cada envio
 - [ ] Publicar o app
 
 ## Créditos
