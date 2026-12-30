@@ -14,10 +14,18 @@ ver_tabelas = { cmd = "duckdb data/olist.duckdb -c 'SHOW TABLES'", help = "Lista
 banco = { cmd = "duckdb data/olist.duckdb -ui", help = "Abre a interface em http://localhost:4213" }
 revisar = { cmd = "ruff check .", help = "Procura erros no código" }
 formatar = { cmd = "ruff format .", help = "Arruma o visual do código" }
+testar = { cmd = "pytest", help = "Roda os testes" }
+instalar = { cmd = "uv sync", help = "Instala as bibliotecas do projeto" }
+requirements = { cmd = "uv export --no-dev --no-hashes --quiet -o requirements.txt", help = "Gera o requirements.txt" }
+
 
 [dependency-groups]
 dev = [
     "duckdb-cli>=2.0.1",
+    "pytest>=9.2.0",
     "ruff>=0.17.8",
     "taskipy>=1.14.1",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
