@@ -7,6 +7,7 @@ from analista.metricas import (
     conectar,
     opcoes,
     periodo_anterior,
+    ranking,
     resumo,
     resumo_por_mes,
     variacao,
@@ -14,6 +15,7 @@ from analista.metricas import (
 
 INICIO = date(2017, 1, 1)
 FIM = date(2018, 8, 31)
+VERDE = "#0d9488"
 
 
 @st.cache_resource
@@ -48,6 +50,23 @@ def mostrar_card(coluna, titulo, campo, formatar):
 
 def nome_bonito(categoria):
     return categoria.replace("_", " ").capitalize()
+
+
+def mostrar_ranking(coluna, titulo, por, formatar=str):
+    linhas = ranking(banco, por=por, **filtros)
+    barras = px.bar(
+        x=[linha["receita"] for linha in linhas],
+        y=[formatar(linha[por]) for linha in linhas],
+        text=[dinheiro(linha["receita"]) for linha in linhas],
+        orientation="h",
+        color_discrete_sequence=[VERDE],
+    )
+    barras.update_traces(hovertemplate="%{y}: %{text}<extra></extra>")
+    barras.update_layout(height=300, margin_t=10)
+    barras.update_xaxes(visible=False)
+    barras.update_yaxes(autorange="reversed", title=None)
+    coluna.subheader(titulo)
+    coluna.plotly_chart(barras)
 
 
 st.set_page_config(page_title="Analista de vendas", page_icon="📊", layout="wide")
@@ -112,9 +131,17 @@ grafico = px.area(
     y="receita",
     markers=True,
     labels={"mes": "Mês", "receita": "Receita (R$)"},
-    color_discrete_sequence=["#0d9488"],
+    color_discrete_sequence=[VERDE],
 )
 grafico.update_traces(fillcolor="rgba(13, 148, 136, 0.12)", cliponaxis=False)
 grafico.update_layout(separators=",.", margin_t=10)
 grafico.update_xaxes(tickformat="%m/%Y", title=None)
 st.plotly_chart(grafico)
+
+esquerda, direita = st.columns(2)
+if not categoria:
+    mostrar_ranking(
+        esquerda, ":material/category: Top categorias", "categoria", nome_bonito
+    )
+if not estado:
+    mostrar_ranking(direita, ":material/map: Top estados", "estado")
