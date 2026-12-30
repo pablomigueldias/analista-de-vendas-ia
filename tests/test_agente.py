@@ -3,8 +3,9 @@ from unittest.mock import Mock
 
 import pytest
 from openai import APIError
+from openai.types.chat import ChatCompletionMessage
 
-from analista.agente import MODELOS, SemModelo, perguntar
+from analista.agente import MAXIMO_DE_VOLTAS, MODELOS, SemResposta, perguntar
 
 
 def cliente_que_responde(*resultados):
@@ -13,9 +14,17 @@ def cliente_que_responde(*resultados):
     return cliente
 
 
-def resposta(texto):
-    escolha = SimpleNamespace(message=SimpleNamespace(content=texto))
-    return SimpleNamespace(choices=[escolha], model="modelo-de-teste:free")
+def resposta(texto=None, ferramenta=None, argumentos="{}"):
+    pedidos = None
+    if ferramenta:
+        funcao = {"name": ferramenta, "arguments": argumentos}
+        pedidos = [{"id": "1", "type": "function", "function": funcao}]
+    mensagem = ChatCompletionMessage(
+        role="assistant", content=texto, tool_calls=pedidos
+    )
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=mensagem)], model="modelo-de-teste:free"
+    )
 
 
 class Lotado(APIError):
@@ -29,16 +38,31 @@ def test_so_usa_modelos_gratuitos():
         assert all(modelo.endswith(":free") for modelo in grupo)
 
 
-def test_tenta_o_segundo_grupo_quando_o_primeiro_falha():
+def test_tenta_o_segundo_grupo_quando_o_primeiro_falha(banco_com_vendas):
     cliente = cliente_que_responde(Lotado(), resposta("oi"))
-    assert perguntar(cliente, "olá") == {
-        "texto": "oi",
-        "modelo": "modelo-de-teste:free",
-    }
+    assert perguntar(cliente, banco_com_vendas, "olá")["texto"] == "oi"
     segunda_chamada = cliente.chat.completions.create.call_args.kwargs
     assert segunda_chamada["model"] == MODELOS[1][0]
 
 
-def test_avisa_quando_nenhum_modelo_responde():
-    with pytest.raises(SemModelo):
-        perguntar(cliente_que_responde(Lotado(), Lotado()), "olá")
+def test_avisa_quando_nenhum_modelo_responde(banco_com_vendas):
+    with pytest.raises(SemResposta):
+        perguntar(cliente_que_responde(Lotado(), Lotado()), banco_com_vendas, "olá")
+
+
+def test_devolve_ao_modelo_o_numero_calculado(banco_com_vendas):
+    cliente = cliente_que_responde(
+        resposta(ferramenta="resumo", argumentos='{"estado": "RJ"}'),
+        resposta("Foram R$ 700,00."),
+    )
+    final = perguntar(cliente, banco_com_vendas, "Quanto vendeu o RJ?")
+    assert final["consultas"][0]["resultado"]["receita"] == 700
+    ultima = cliente.chat.completions.create.call_args.kwargs["messages"][-1]
+    assert ultima["role"] == "tool"
+    assert '"receita": 700' in ultima["content"]
+
+
+def test_para_quando_o_modelo_nao_conclui(banco_com_vendas):
+    pedidos = [resposta(ferramenta="resumo")] * MAXIMO_DE_VOLTAS
+    with pytest.raises(SemResposta):
+        perguntar(cliente_que_responde(*pedidos), banco_com_vendas, "olá")

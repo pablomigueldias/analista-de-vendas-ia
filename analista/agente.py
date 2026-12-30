@@ -1,8 +1,12 @@
+import json
 import os
 import sys
 
 from dotenv import load_dotenv
 from openai import APIError, AuthenticationError, OpenAI
+
+from analista.ferramentas import descrever, executar
+from analista.metricas import conectar
 
 # O OpenRouter aceita até 3 modelos por chamada e usa o primeiro que estiver livre.
 MODELOS = [
@@ -18,13 +22,20 @@ MODELOS = [
     ],
 ]
 
+MAXIMO_DE_VOLTAS = 5
+
 INSTRUCOES = """
 Você é um analista de vendas. Responda em português do Brasil, em poucas frases.
 A base tem pedidos de lojas brasileiras na Olist, de janeiro de 2017 a agosto de 2018.
+Consulte as ferramentas antes de citar qualquer número e use só os números que elas
+devolverem, sem estimar nem completar.
+Receita é a soma dos preços dos produtos, sem frete, sem pedidos cancelados.
+Se as ferramentas não respondem à pergunta, diga que a base não tem essa informação.
+Escreva valores no formato brasileiro, como R$ 1.234,56.
 """
 
 
-class SemModelo(Exception):
+class SemResposta(Exception):
     pass
 
 
@@ -38,7 +49,7 @@ def criar_cliente():
     )
 
 
-def chamar_modelo(cliente, mensagens):
+def chamar_modelo(cliente, mensagens, ferramentas):
     erro = "resposta vazia"
     for grupo in MODELOS:
         try:
@@ -46,6 +57,7 @@ def chamar_modelo(cliente, mensagens):
                 model=grupo[0],
                 extra_body={"models": grupo},
                 messages=mensagens,
+                tools=ferramentas,
             )
         except AuthenticationError:
             raise
@@ -54,24 +66,48 @@ def chamar_modelo(cliente, mensagens):
             continue
         if resposta.choices:
             return resposta
-    raise SemModelo(f"Nenhum modelo gratuito respondeu agora. Último erro: {erro}")
+    raise SemResposta(f"Nenhum modelo gratuito respondeu agora. Último erro: {erro}")
 
 
-def perguntar(cliente, pergunta):
-    resposta = chamar_modelo(
-        cliente,
-        [
-            {"role": "system", "content": INSTRUCOES},
-            {"role": "user", "content": pergunta},
-        ],
-    )
-    return {"texto": resposta.choices[0].message.content, "modelo": resposta.model}
+def perguntar(cliente, banco, pergunta):
+    ferramentas = descrever(banco)
+    mensagens = [
+        {"role": "system", "content": INSTRUCOES},
+        {"role": "user", "content": pergunta},
+    ]
+    consultas = []
+    for _ in range(MAXIMO_DE_VOLTAS):
+        resposta = chamar_modelo(cliente, mensagens, ferramentas)
+        mensagem = resposta.choices[0].message
+        if not mensagem.tool_calls:
+            return {
+                "texto": mensagem.content or "",
+                "modelo": resposta.model,
+                "consultas": consultas,
+            }
+        mensagens.append(mensagem.model_dump(exclude_none=True))
+        for pedido in mensagem.tool_calls:
+            nome, argumentos = pedido.function.name, pedido.function.arguments
+            resultado = executar(banco, nome, argumentos)
+            consultas.append(
+                {"ferramenta": nome, "argumentos": argumentos, "resultado": resultado}
+            )
+            mensagens.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": pedido.id,
+                    "content": json.dumps(resultado, ensure_ascii=False),
+                }
+            )
+    raise SemResposta(f"O modelo não concluiu em {MAXIMO_DE_VOLTAS} voltas.")
 
 
 if __name__ == "__main__":
     try:
-        resposta = perguntar(criar_cliente(), " ".join(sys.argv[1:]))
-    except SemModelo as aviso:
+        resposta = perguntar(criar_cliente(), conectar(), " ".join(sys.argv[1:]))
+    except SemResposta as aviso:
         sys.exit(str(aviso))
     print(resposta["texto"])
     print(f"\nModelo usado: {resposta['modelo']}")
+    for consulta in resposta["consultas"]:
+        print(f"Consulta: {consulta['ferramenta']} {consulta['argumentos']}")
