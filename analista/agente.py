@@ -47,6 +47,10 @@ class SemResposta(Exception):
     pass
 
 
+class NaoConcluiu(SemResposta):
+    pass
+
+
 def criar_cliente():
     load_dotenv()
     return OpenAI(
@@ -123,7 +127,7 @@ def perguntar(cliente, banco, pergunta, conversa=()):
                     "content": json.dumps(resultado, ensure_ascii=False),
                 }
             )
-    raise SemResposta(f"O modelo não concluiu em {MAXIMO_DE_VOLTAS} voltas.")
+    raise NaoConcluiu(f"O modelo não concluiu em {MAXIMO_DE_VOLTAS} voltas.")
 
 
 if __name__ == "__main__":
